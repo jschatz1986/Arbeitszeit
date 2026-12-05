@@ -39,21 +39,21 @@ const cheers=['Dein Bleistift bekommt heute schulfrei! ✏️','Die Giraffe stre
 function complete(u){return vocab.filter(w=>w.unit===u).every(w=>state(w)>0)}
 function celebrate(u){return '<aside class="party" role="status"><div class="dance" aria-hidden="true">'+icons[u]+' 🎉</div><h2 id="cheer"></h2><p>Unit '+u+' geschafft! '+cheers[u-1]+'</p></aside>'}
 function home(){stopAudio();let list=pool(),hard=list.filter(w=>state(w)<0);
-view.innerHTML='<section class="hero"><h1>Dein Word Club</h1><p>Übe zehn Wörter oder blättere durch die ganze Lernkartei.</p></section><h2>Was üben wir heute?</h2><div class="units">'+names.map((n,i)=>'<button class="unit" style="--t:'+colors[i]+'" aria-pressed="'+(unit===i)+'" data-u="'+i+'"><span class="icon" aria-hidden="true">'+icons[i]+'</span><strong>'+(i?'Unit '+i:n)+'</strong><small>'+(i?n+(complete(i)?' ✓':''):vocab.length+' Lernkarten')+'</small></button>').join('')+'</div><section class="panel"><h2>Deine Lernrunde</h2><div class="row"><label>Übung<select id="mode"><option value="write">Selber schreiben</option><option value="choice">Antwort auswählen</option><option value="cards">Lernkartei · ganzer Stapel</option></select></label><label>Übersetzen<select id="dir"><option value="de">Deutsch ins Englische</option><option value="en">Englisch ins Deutsche</option></select></label></div><label for="voice-choice">Englische Aussprache</label><select id="voice-choice"></select><p class="meta">Wähle eine britische Stimme deines Geräts oder die vorhandene Aufnahme. <button class="listen" type="button" data-listen="0-12" data-rate="1" data-label="Stimme testen">Stimme testen</button></p><p class="meta">'+list.filter(w=>state(w)>0).length+' von '+list.length+' Karten zuletzt gekonnt</p><div class="row"><button id="start" class="primary">'+(mode==='cards'?'Lernkartei starten · '+list.length+' Karten':'Runde starten')+'</button></div></section><section class="panel"><h2>Meine Fehlerkartei</h2><p>'+ (hard.length?hard.length+' schwierige '+(hard.length===1?'Karte wartet':'Karten warten')+' auf dich.':'Dein Fehlerfach ist für diese Auswahl leer.')+'</p><button id="hard" '+(hard.length?'':'disabled')+'>Fehler wiederholen</button></section><details class="panel"><summary>Wörterliste · '+list.length+' Karten</summary>'+list.map(w=>'<div class="pair"><span lang="en">'+w.en.join(' / ')+listenButton(w)+'</span><span>'+w.de.join(' / ')+'</span></div>').join('')+'</details>'+audit(list);
+view.innerHTML='<section class="hero"><h1>Dein Word Club</h1><p>Übe zehn Wörter oder blättere durch die ganze Lernkartei.</p></section><h2>Was üben wir heute?</h2><div class="units">'+names.map((n,i)=>'<button class="unit" style="--t:'+colors[i]+'" aria-pressed="'+(unit===i)+'" data-u="'+i+'"><span class="icon" aria-hidden="true">'+icons[i]+'</span><strong>'+(i?'Unit '+i:n)+'</strong><small>'+(i?n+(complete(i)?' ✓':''):vocab.length+' Lernkarten')+'</small></button>').join('')+'</div><section class="panel"><h2>Deine Lernrunde</h2><div class="row"><label>Übung<select id="mode"><option value="write">Selber schreiben</option><option value="choice">Antwort auswählen</option><option value="cards">Lernkartei · ganzer Stapel</option></select></label><label>Übersetzen<select id="dir"><option value="de">Deutsch ins Englische</option><option value="en">Englisch ins Deutsche</option></select></label></div><label for="voice-choice">Englische Aussprache</label><select id="voice-choice"></select><p class="meta">Automatisch wird eine britische Gerätestimme bevorzugt. Du kannst die Stimme auch selbst auswählen und testen. <button class="listen" type="button" data-listen="0-12" data-rate="1" data-label="Stimme testen">Stimme testen</button></p><p class="meta">'+list.filter(w=>state(w)>0).length+' von '+list.length+' Karten zuletzt gekonnt</p><div class="row"><button id="start" class="primary">'+(mode==='cards'?'Lernkartei starten · '+list.length+' Karten':'Runde starten')+'</button></div></section><section class="panel"><h2>Meine Fehlerkartei</h2><p>'+ (hard.length?hard.length+' schwierige '+(hard.length===1?'Karte wartet':'Karten warten')+' auf dich.':'Dein Fehlerfach ist für diese Auswahl leer.')+'</p><button id="hard" '+(hard.length?'':'disabled')+'>Fehler wiederholen</button></section><details class="panel"><summary>Wörterliste · '+list.length+' Karten</summary>'+list.map(w=>'<div class="pair"><span lang="en">'+w.en.join(' / ')+listenButton(w)+'</span><span>'+w.de.join(' / ')+'</span></div>').join('')+'</details>'+audit(list);
 voiceSettings();view.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{unit=+b.dataset.u;home()});$('mode').value=mode;$('dir').value=dir;$('mode').onchange=e=>{mode=e.target.value;home()};$('dir').onchange=e=>{dir=e.target.value;home()};$('start').onclick=()=>start(list);if($('hard'))$('hard').onclick=()=>start(hard)}
 function start(list){queue=mode==='cards'?[...list]:shuffle(list).sort((a,b)=>Math.max(0,state(a))-Math.max(0,state(b))).slice(0,10);originalsInRound=[...queue];repeated=new Set();index=score=0;miss=[];question();window.scrollTo(0,0)}
 function target(){return dir==='en'?'de':'en'}
 function equivalents(w){return vocab.filter(x=>x.hint===w.hint&&x[dir].some(s=>norm(s)===norm(w[dir][0]))).flatMap(x=>x[target()])}
 const player=new Audio();
 const synth=window.speechSynthesis;
-let voiceChoice='recorded';
-try{voiceChoice=localStorage.wordclubVoice||'recorded'}catch{}
+let voiceChoice='auto';
+try{voiceChoice=localStorage.wordclubVoice||'auto'}catch{}
 function englishVoices(){return (synth?.getVoices()||[]).filter(v=>/^en[-_]GB$/i.test(v.lang)).sort((a,b)=>Number(/premium|enhanced|natural/i.test(b.name))-Number(/premium|enhanced|natural/i.test(a.name)))}
 function voiceSettings(){
  const select=$('voice-choice');if(!select)return;
- select.replaceChildren(new Option('Vorhandene Aufnahme (Emma)', 'recorded'));
+ select.replaceChildren(new Option('Automatisch · beste britische Gerätestimme', 'auto'),new Option('Vorhandene Aufnahme (Emma)', 'recorded'));
  for(const v of englishVoices())select.add(new Option(v.name+' · '+v.lang,v.voiceURI));
- select.value=[...select.options].some(o=>o.value===voiceChoice)?voiceChoice:'recorded';
+ select.value=[...select.options].some(o=>o.value===voiceChoice)?voiceChoice:'auto';
  select.onchange=()=>{stopAudio();voiceChoice=select.value;try{localStorage.wordclubVoice=voiceChoice}catch{}};
 }
 synth?.addEventListener('voiceschanged',voiceSettings);
@@ -76,10 +76,11 @@ function playEnglish(w,button){
    button.textContent='Erneut anhören';
    $('audio-status').textContent='Der Ton konnte nicht abgespielt werden. Bitte versuche es noch einmal.';
  };
- const selected=englishVoices().find(v=>v.voiceURI===voiceChoice);
+ const selected=voiceChoice==='auto'?englishVoices()[0]:englishVoices().find(v=>v.voiceURI===voiceChoice);
  if(selected&&synth){
-   const utterance=new SpeechSynthesisUtterance(w.en[0]);
-   utterance.voice=selected;utterance.lang='en-GB';utterance.rate=Number(button.dataset.rate)*0.95;
+   const spoken=w.en[0].replace(/^\(email\) address$/i,'email address').replace(/^\(pocket\) money$/i,'pocket money').replace(/\s*\(pl lives\)/i,'').replace(/\s*\(no pl\)/i,'').replace(/\s*\(=.+?\)/g,'').replace(/\s*\(there’s\)/g,'').replace(/\s*\/\s*/g,', ').replace(/\s*\(of\)/g,' of').replace(/\s*\(not\)/g,', still not');
+   const utterance=new SpeechSynthesisUtterance(spoken);
+   utterance.voice=selected;utterance.lang='en-GB';utterance.rate=Number(button.dataset.rate)*0.88;
    playingButton=button;
    utterance.onstart=()=>{if(request===playRequest)button.textContent='🔊 Spielt …'};
    utterance.onend=()=>{if(request===playRequest)stopAudio()};
@@ -121,7 +122,7 @@ if(!ok&&!repeated.has(w.id)&&queue.length-index>1){
  const gap=Math.min(queue.length-index-1,2+Math.floor(Math.random()*3));
  queue.splice(index+gap+1,0,w);repeated.add(w.id);
 }
-$('controls').replaceChildren();$('feedback').innerHTML='<div class="feedback '+(ok?'':'retry')+'"><strong>'+(ok?'Richtig! Super gemacht!':'Das üben wir noch.')+'</strong>'+(ok?'<div class="goal-reward" aria-hidden="true"><span>🏆</span><span>⚽</span></div>':'')+'<div id="given"></div><div>'+w[target()].join(' / ')+'</div>'+(dir==='de'?listenButton(w):'')+'</div>'+(party?celebrate(w.unit):'')+'<button id="next" class="primary">'+(index+1===queue.length?'Ergebnis ansehen':'Nächste Karte')+'</button>';if(party)$('cheer').textContent=nickname?'Super, '+nickname+'!':'Super gemacht!';
+$('controls').replaceChildren();$('feedback').innerHTML='<div class="feedback '+(ok?'':'retry')+'"><strong>'+(ok?'Richtig! Super gemacht!':'Das üben wir noch.')+'</strong>'+(ok?'<div class="goal-reward" aria-hidden="true"><span>🏆</span><span>⚽</span></div>':'')+'<div id="given"></div><div>'+w[target()].join(' / ')+'</div>'+(dir==='de'?listenButton(w):'')+'</div>'+(party?celebrate(w.unit):'')+'<button id="next" class="primary">'+(index+1===queue.length?'Ergebnis ansehen':'Nächste Karte')+'</button>';if(party)$('cheer').textContent=nickname?'Super, '+nickname+'!':'Super, Isabell!';
 if(v&&!ok)$('given').textContent='Deine Antwort: '+v;$('next').onclick=()=>{index++;index<queue.length?question():finish()};$('next').focus()}
 function finish(){stopAudio();miss=originalsInRound.filter(w=>state(w)<0);score=originalsInRound.length-miss.length;view.innerHTML='<section class="hero"><h1>Runde geschafft!</h1><p>'+score+' von '+originalsInRound.length+' Karten zuletzt gekonnt.</p></section><section class="panel"><h2>'+(miss.length?'Das üben wir noch':'Alles gewusst!')+'</h2>'+miss.map(w=>'<div class="pair"><span>'+w[dir][0]+'</span><span>'+w[target()].join(' / ')+'</span></div>').join('')+'<div class="row" style="margin-top:16px">'+(miss.length?'<button id="repeat" class="primary">Diese Wörter wiederholen</button>':'')+'<button id="back">Zur Übersicht</button></div></section>';if($('repeat'))$('repeat').onclick=()=>start(miss);$('back').onclick=home}
 home()
