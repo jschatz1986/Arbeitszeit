@@ -48,12 +48,12 @@ const player=new Audio();
 let playingButton=null,playRequest=0;
 function stopAudio(){
  playRequest++;player.pause();
- if(playingButton){playingButton.innerHTML='<span aria-hidden="true">🔊</span> Anhören';playingButton=null}
+ if(playingButton){playingButton.textContent=playingButton.dataset.label;playingButton=null}
  const status=$('audio-status');if(status)status.textContent='';
 }
 player.addEventListener('ended',stopAudio);
 function listenButton(w){
- return '<button type="button" class="listen" data-listen="'+w.id+'"><span aria-hidden="true">🔊</span> Anhören</button>'
+ return ['Anhören','Langsam anhören'].map((label,i)=>'<button type="button" class="listen" data-listen="'+w.id+'" data-rate="'+(i?0.8:1)+'" data-label="'+label+'">'+label+'</button>').join(' ')
 }
 function playEnglish(w,button){
  stopAudio();
@@ -67,7 +67,8 @@ function playEnglish(w,button){
  if(typeof wordAudio==='undefined'||!wordAudio[w.id]){failed();return}
  playingButton=button;
  player.src='data:audio/mpeg;base64,'+wordAudio[w.id];
- player.volume=1;player.muted=false;
+ player.preservesPitch=true;player.webkitPreservesPitch=true;
+ player.playbackRate=Number(button.dataset.rate);player.volume=1;player.muted=false;
  player.play().then(()=>{
    if(request===playRequest)button.textContent='🔊 Spielt …';
  }).catch(failed);
